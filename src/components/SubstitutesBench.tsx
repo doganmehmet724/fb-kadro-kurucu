@@ -31,6 +31,21 @@ export const SubstitutesBench: React.FC<SubstitutesBenchProps> = ({
     }
   };
 
+  const getBadgeIcon = (status: Player['availability']) => {
+    switch (status) {
+      case 'AVAILABLE':
+        return <span className="status-dot dot-available" title="Oynayabilir">🟢</span>;
+      case 'DOUBTFUL':
+        return <span className="status-dot dot-doubtful" title="Şüpheli / Son Durum Bekleniyor">🟡</span>;
+      case 'INJURED':
+        return <span className="status-dot dot-injured" title="Sakat">🔴</span>;
+      case 'SUSPENDED':
+        return <span className="status-dot dot-suspended" title="Cezalı">⛔</span>;
+      default:
+        return null;
+    }
+  };
+
   const activeBenchPlayer = selectedSlotIndex !== null ? benchPlayers[selectedSlotIndex] : null;
 
   return (
@@ -60,15 +75,21 @@ export const SubstitutesBench: React.FC<SubstitutesBenchProps> = ({
                 onClick={() => handleSlotClick(index)}
                 title={`${player.name} (${player.primaryPosition}) - Tıkla: Değiştir / Çıkar`}
               >
-                <div className="bench-circle-avatar">
-                  <img
-                    src={player.photo}
-                    alt={player.name}
-                    onError={(e) => {
-                      (e.target as HTMLElement).style.display = 'none';
-                    }}
-                  />
-                  <div className="avatar-fallback-letter">{player.name.charAt(0)}</div>
+                <div className="bench-avatar-wrapper">
+                  <div className="bench-circle-avatar">
+                    <img
+                      src={player.photo}
+                      alt={player.name}
+                      onError={(e) => {
+                        (e.target as HTMLElement).style.display = 'none';
+                      }}
+                    />
+                    <div className="avatar-fallback-letter">{player.name.charAt(0)}</div>
+                  </div>
+
+                  {getBadgeIcon(player.availability)}
+
+                  {/* Prominent Red Remove Button at Top-Right */}
                   <button
                     className="quick-remove-icon"
                     onClick={(e) => {
@@ -77,16 +98,17 @@ export const SubstitutesBench: React.FC<SubstitutesBenchProps> = ({
                     }}
                     title="Yedeklerden çıkar"
                   >
-                    <X size={10} />
+                    <X size={13} strokeWidth={3} />
                   </button>
                 </div>
+
                 <span className="bench-player-name">{displayName}</span>
                 <span className="bench-player-pos">{player.primaryPosition}</span>
               </div>
             );
           }
 
-          // Empty Slot
+          // Empty Slot: Wrapped inside bench-avatar-wrapper for PERFECT 74px Round Circle!
           return (
             <div
               key={`bench-slot-empty-${index}`}
@@ -94,33 +116,28 @@ export const SubstitutesBench: React.FC<SubstitutesBenchProps> = ({
               onClick={() => handleSlotClick(index)}
               title="Yedek Oyuncu Ekle"
             >
-              <div className="bench-circle-avatar empty">
-                <Plus size={22} className="plus-icon" />
+              <div className="bench-avatar-wrapper">
+                <div className="bench-circle-avatar empty">
+                  <Plus size={22} className="plus-icon" />
+                </div>
               </div>
               <span className="bench-empty-label">+ YEDEK</span>
-              <span className="bench-slot-num">Slot #{index + 1}</span>
+              <span className="bench-slot-num">Yedek #{index + 1}</span>
             </div>
           );
         })}
       </div>
 
-      {/* Action Popover Modal for Filled Slot Click */}
+      {/* Action Sheet / Modal when clicking an occupied bench slot */}
       {selectedSlotIndex !== null && activeBenchPlayer && (
         <div className="bench-action-overlay" onClick={() => setSelectedSlotIndex(null)}>
           <div className="bench-action-modal" onClick={(e) => e.stopPropagation()}>
             <div className="action-modal-header">
               <div className="player-summary-row">
-                <img
-                  src={activeBenchPlayer.photo}
-                  alt={activeBenchPlayer.name}
-                  className="action-player-photo"
-                  onError={(e) => {
-                    (e.target as HTMLElement).style.display = 'none';
-                  }}
-                />
+                <img src={activeBenchPlayer.photo} alt={activeBenchPlayer.name} className="action-player-photo" />
                 <div>
                   <h4>{activeBenchPlayer.name}</h4>
-                  <span className="pos-badge primary">{activeBenchPlayer.primaryPosition}</span>
+                  <span className="bench-player-pos">{activeBenchPlayer.primaryPosition}</span>
                 </div>
               </div>
               <button className="close-btn" onClick={() => setSelectedSlotIndex(null)}>
@@ -139,7 +156,6 @@ export const SubstitutesBench: React.FC<SubstitutesBenchProps> = ({
               >
                 <RefreshCw size={16} /> Oyuncuyu Değiştir
               </button>
-
               <button
                 className="action-btn remove-btn"
                 onClick={() => {

@@ -28,16 +28,31 @@ export const PlayerSelectModal: React.FC<PlayerSelectModalProps> = ({
 }) => {
   const [filterStatus, setFilterStatus] = useState<AvailabilityStatus | 'ALL'>('ALL');
   const [allowDisabledSelection, setAllowDisabledSelection] = useState<boolean>(false);
-  const [showIncompatible, setShowIncompatible] = useState<boolean>(true);
-  const [sortByValue, setSortByValue] = useState<boolean>(false);
+  const [showIncompatible, setShowIncompatible] = useState<boolean>(false);
+  // Default hideSelected to TRUE for ALL modals so only selectable available players show by default!
+  const [hideSelected, setHideSelected] = useState<boolean>(true);
+  const [sortByValue, setSortByValue] = useState<boolean>(isBenchSlot);
 
   const availableSquad = players || allPlayers || [];
 
-  // 1. Get position fit rankings (which already sorts by Primary Position -> Market Value Descending)
-  let rankedFitList = rankPlayersForSlot(availableSquad, slot.label);
+  // 1. For Bench slots: All players eligible, ranked by Market Value Descending!
+  //    For Pitch slots: Rank by position fit (5 Stars -> 1 Star) and Market Value.
+  let rankedFitList = isBenchSlot
+    ? availableSquad.map((p) => ({
+        player: p,
+        fitRating: 5,
+        fitLabel: 'Yedek Oyuncu',
+        isPositionCompatible: true,
+      })).sort((a, b) => {
+        const valA = a.player.marketValueEur || 0;
+        const valB = b.player.marketValueEur || 0;
+        if (valB !== valA) return valB - valA;
+        return a.player.name.localeCompare(b.player.name, 'tr');
+      })
+    : rankPlayersForSlot(availableSquad, slot.label);
 
   // 2. If user toggles "Sort By Market Value First"
-  if (sortByValue) {
+  if (sortByValue && !isBenchSlot) {
     rankedFitList = [...rankedFitList].sort((a, b) => {
       const valA = a.player.marketValueEur || 0;
       const valB = b.player.marketValueEur || 0;
@@ -46,7 +61,7 @@ export const PlayerSelectModal: React.FC<PlayerSelectModalProps> = ({
     });
   }
 
-  // Set of player IDs already occupied in Starting 11 (excluding current slot)
+  // Set of player IDs already occupied in Starting 11 (excluding current slot if editing pitch)
   const starting11PlayerIds = new Set<number>();
   Object.entries(lineup).forEach(([slotId, p]) => {
     if (p && (!currentSlotPlayerId || p.id !== currentSlotPlayerId || slotId !== slot.id)) {
@@ -54,7 +69,7 @@ export const PlayerSelectModal: React.FC<PlayerSelectModalProps> = ({
     }
   });
 
-  // Set of player IDs already occupied in Bench (excluding current slot if editing bench)
+  // Set of player IDs already occupied in Bench (excluding current bench slot)
   const benchPlayerIds = new Set<number>();
   benchList.forEach((p) => {
     if (p && (!currentSlotPlayerId || p.id !== currentSlotPlayerId)) {
@@ -62,9 +77,34 @@ export const PlayerSelectModal: React.FC<PlayerSelectModalProps> = ({
     }
   });
 
-  // Filter list by selected availability status tab
+  // Filter list logic
   const filteredList = rankedFitList.filter(({ player, fitRating }) => {
-    if (fitRating === 1 && !showIncompatible && !isBenchSlot && !sortByValue) return false;
+    const isInStarting11 = starting11PlayerIds.has(player.id);
+    const isInBench = benchPlayerIds.has(player.id);
+    const isSelectedInCurrentSlot = player.id === currentSlotPlayerId;
+
+    // Check if player is blocked / unselectable
+    const isBlockedForBench = isBenchSlot && isInStarting11 && !isSelectedInCurrentSlot;
+    const isBlockedForPitch = !isBenchSlot && isInStarting11 && !isSelectedInCurrentSlot;
+    const isBlockedDuplicateBench = isBenchSlot && isInBench && !isSelectedInCurrentSlot;
+
+    const isDisabledStatus = player.availability === 'INJURED' || player.availability === 'SUSPENDED';
+    const isBlockedStatus = isDisabledStatus && !allowDisabledSelection;
+
+    const isBlocked = isBlockedStatus || isBlockedForBench || isBlockedForPitch || isBlockedDuplicateBench;
+
+    // 1. When "Sadece Seçilebilirleri Göster" (hideSelected) is checked (DEFAULT ACTIVE):
+    //    HIDE any player who is blocked/unselectable OR already selected in starting 11/bench!
+    if (hideSelected && (isBlocked || isInStarting11 || isInBench) && !isSelectedInCurrentSlot) {
+      return false;
+    }
+
+    // 2. Hide low-compatibility players ONLY for pitch slots (when !isBenchSlot)
+    if (!isBenchSlot && fitRating === 1 && !showIncompatible && !sortByValue) {
+      return false;
+    }
+
+    // 3. Status tab filtering
     if (filterStatus === 'ALL') return true;
     return player.availability === filterStatus;
   });
@@ -79,8 +119,8 @@ export const PlayerSelectModal: React.FC<PlayerSelectModalProps> = ({
             <span className="slot-pill">{isBenchSlot ? 'YEDEK' : slot.label}</span>
             <h2>
               {isBenchSlot 
-                ? 'YEDEKLER KULÜBESİ İÇİN OYUNCU SEÇ' 
-                : `${slot.label} POZİSYONU İÇİN OYUNCU SEÇ (EN DEĞERLİ SIRALI)`}
+                ? 'YEDEKLER KULÜBESİ İÇİN OYUNCU SEÇ (EN DEĞERLİ SIRALI)' 
+                : `${slot.label} POZİSYONU İÇİN OYUNCU SEÇ (MEVKİ UYUMLU)`}
             </h2>
           </div>
           <button className="close-btn" onClick={onClose} aria-label="Kapat">
@@ -123,23 +163,34 @@ export const PlayerSelectModal: React.FC<PlayerSelectModalProps> = ({
             </button>
             
             {/* Sort Toggle Button */}
-            <button
-              className={`filter-tab sort-tab ${sortByValue ? 'active' : ''}`}
-              onClick={() => setSortByValue(!sortByValue)}
-              title="Piyasa değerine göre sıralamayı aç/kapat"
-            >
-              <ArrowUpDown size={14} /> {sortByValue ? '💎 En Değerliler Önce' : '🎯 Mevki + Piyasa Değeri'}
-            </button>
+            {!isBenchSlot && (
+              <button
+                className={`filter-tab sort-tab ${sortByValue ? 'active' : ''}`}
+                onClick={() => setSortByValue(!sortByValue)}
+                title="Piyasa değerine göre sıralamayı aç/kapat"
+              >
+                <ArrowUpDown size={14} /> {sortByValue ? '💎 En Değerliler Önce' : '🎯 Mevki + Piyasa Değeri'}
+              </button>
+            )}
           </div>
 
           <div className="filter-toggles">
+            <label className="toggle-checkbox highlight-toggle">
+              <input
+                type="checkbox"
+                checked={hideSelected}
+                onChange={(e) => setHideSelected(e.target.checked)}
+              />
+              <span>Sadece Seçilebilirleri Göster</span>
+            </label>
+
             <label className="toggle-checkbox">
               <input
                 type="checkbox"
                 checked={allowDisabledSelection}
                 onChange={(e) => setAllowDisabledSelection(e.target.checked)}
               />
-              <span>Sakat/Cezalı Oyuncuları Seçilebilir Yap</span>
+              <span>Sakat/Cezalı Oyuncuları Seç edilebilir Yap</span>
             </label>
 
             {!isBenchSlot && (
@@ -160,7 +211,11 @@ export const PlayerSelectModal: React.FC<PlayerSelectModalProps> = ({
           {filteredList.length === 0 ? (
             <div className="empty-filter-state">
               <AlertCircle size={32} />
-              <p>Bu filtreye uygun oyuncu bulunamadı.</p>
+              <p>
+                {isBenchSlot 
+                  ? 'Yedek kulübesine eklenebilecek boşta oyuncu kalmadı. Tüm oyuncuları görmek için "Sadece Seçilebilirleri Göster" kutucuğunun işaretini kaldırabilirsiniz.' 
+                  : 'Bu mevkide oynayabilecek boşta oyuncu kalmadı. Tüm oyuncuları görmek için "Sadece Seçilebilirleri Göster" kutucuğunun işaretini kaldırabilirsiniz.'}
+              </p>
             </div>
           ) : (
             filteredList.map(({ player, fitRating, fitLabel }) => {
@@ -172,10 +227,11 @@ export const PlayerSelectModal: React.FC<PlayerSelectModalProps> = ({
               const isBlockedForBench = isBenchSlot && isInStarting11 && !isSelectedInCurrentSlot;
               // Starting 11 occupied player cannot be duplicated in another starting 11 slot
               const isBlockedForPitch = !isBenchSlot && isInStarting11 && !isSelectedInCurrentSlot;
+              const isBlockedDuplicateBench = isBenchSlot && isInBench && !isSelectedInCurrentSlot;
 
               const isDisabledStatus = player.availability === 'INJURED' || player.availability === 'SUSPENDED';
               const isBlockedStatus = isDisabledStatus && !allowDisabledSelection;
-              const isBlocked = isBlockedStatus || isBlockedForBench || isBlockedForPitch;
+              const isBlocked = isBlockedStatus || isBlockedForBench || isBlockedForPitch || isBlockedDuplicateBench;
 
               return (
                 <div

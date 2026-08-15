@@ -1,16 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  FormationKey, 
-  Player, 
-  Fixture, 
-  CacheMetadata, 
-  SlotCoordinate, 
-  SquadApiResponse,
-  PositionCategory
-} from './types';
+import { Player, FormationConfig, SlotCoordinate, Fixture, CacheMetadata, PositionCategory, FormationKey } from './types';
 import { FORMATIONS } from './config/formations';
 import { rankPlayersForSlot } from './config/positionFitEngine';
-import { getSquadData, forceRefreshCache } from './services/api';
 import { Header } from './components/Header';
 import { FormationSelector } from './components/FormationSelector';
 import { SquadSummaryBar } from './components/SquadSummaryBar';
@@ -18,28 +9,17 @@ import { TacticalPitch } from './components/TacticalPitch';
 import { SubstitutesBench } from './components/SubstitutesBench';
 import { PlayerSelectModal } from './components/PlayerSelectModal';
 import { DuplicateSwapModal } from './components/DuplicateSwapModal';
-import { ExportModal } from './components/ExportModal';
+
+import axios from 'axios';
 
 export const App: React.FC = () => {
-  // State
-  const [formationKey, setFormationKey] = useState<FormationKey>('4-2-3-1');
   const [allPlayers, setAllPlayers] = useState<Player[]>([]);
+  const [formationKey, setFormationKey] = useState<FormationKey>('4-2-3-1');
+  const [lineup, setLineup] = useState<Record<string, Player | null>>({});
+  const [bench, setBench] = useState<Player[]>([]);
   const [fixture, setFixture] = useState<Fixture | null>(null);
   const [metadata, setMetadata] = useState<CacheMetadata | null>(null);
-  const [summary, setSummary] = useState({
-    total: 0,
-    available: 0,
-    doubtful: 0,
-    injured: 0,
-    suspended: 0,
-  });
 
-  // Lineup state: slotId -> Player
-  const [lineup, setLineup] = useState<Record<string, Player | null>>({});
-  // Bench state: array of max 12 Players
-  const [bench, setBench] = useState<Player[]>([]);
-
-  // UI Modals state
   const [activeSlot, setActiveSlot] = useState<SlotCoordinate | null>(null);
   const [swapConflict, setSwapConflict] = useState<{
     player: Player;
@@ -47,76 +27,91 @@ export const App: React.FC = () => {
     currentSlotLabel: string;
     targetSlot: SlotCoordinate;
   } | null>(null);
-  const [showExportModal, setShowExportModal] = useState<boolean>(false);
 
-  // Loading & refreshing state
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
-  const [alertMessage, setAlertMessage] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
+  const [alertMessage, setAlertMessage] = useState<{ type: 'info' | 'success' | 'warning' | 'error'; text: string } | null>(null);
 
-  // Current formation config
-  const currentFormation = FORMATIONS[formationKey];
 
-  // Fetch squad data on mount
-  const loadData = async () => {
-    setIsLoading(true);
+  const currentFormation: FormationConfig = FORMATIONS[formationKey] || FORMATIONS['4-2-3-1'];
+
+  // 1. Fetch initial squad and fixture from keyless Transfermarkt live API backend
+  const fetchSquadData = async (forceRefresh = false) => {
     try {
-      const res: SquadApiResponse = await getSquadData();
-      setAllPlayers(res.players);
-      setFixture(res.fixture);
-      setMetadata(res.metadata);
-      setSummary(res.summary);
+      if (forceRefresh) setIsRefreshing(true);
 
-      if (res.metadata.status === 'NO_DATA') {
-        setAlertMessage({
-          type: 'error',
-          text: res.metadata.message || '🔴 Transfermarkt sunucusundan güncel veriler çekilemedi.'
-        });
+      const url = forceRefresh ? '/api/squad?refresh=true' : '/api/squad';
+      const response = await axios.get(url);
+      const data = response.data;
+
+      if (data.players && Array.isArray(data.players)) {
+        setAllPlayers(data.players);
+      }
+      if (data.fixture || data.nextMatch) {
+        setFixture(data.fixture || data.nextMatch);
+      }
+      if (data.metadata) {
+        setMetadata(data.metadata);
       }
     } catch (err: any) {
-      console.error('Failed to load squad data:', err);
+      console.error('Error fetching Transfermarkt data:', err);
       setAlertMessage({
         type: 'error',
-        text: 'Sunucudan veriler alınamadı. Lütfen backend proxy sunucusunu kontrol edin.'
+        text: '🔴 Live Transfermarkt sunucusundan veri çekilemedi.'
       });
     } finally {
       setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  // Handle Manual Refresh Button Click
-  const handleRefresh = async () => {
-    setIsRefreshing(true);
-    setAlertMessage(null);
-    try {
-      const result = await forceRefreshCache();
-      setAllPlayers(result.data.players);
-      setFixture(result.data.fixture);
-      setMetadata(result.data.metadata);
-      setSummary(result.data.summary);
-
-      if (result.success) {
-        setAlertMessage({ type: 'success', text: result.message });
-      } else {
-        setAlertMessage({ type: 'error', text: result.message });
-      }
-    } catch (err: any) {
-      setAlertMessage({ type: 'error', text: 'Yenileme sırasında bir hata oluştu.' });
-    } finally {
       setIsRefreshing(false);
     }
   };
 
-  // Switch Formation
-  const handleSelectFormation = (newKey: FormationKey) => {
-    setFormationKey(newKey);
+  useEffect(() => {
+    fetchSquadData();
+  }, []);
+
+  const handleRefresh = () => {
+    fetchSquadData(true);
   };
 
-  // Open slot select modal for pitch slot
+  // Change formation
+  const handleSelectFormation = (key: FormationKey) => {
+    setFormationKey(key);
+    const newForm = FORMATIONS[key];
+    if (!newForm) return;
+
+    // Retain matching slot players if possible
+    const newLineup: Record<string, Player | null> = {};
+    newForm.slots.forEach((slot: SlotCoordinate) => {
+      newLineup[slot.id] = lineup[slot.id] || null;
+    });
+
+    setLineup(newLineup);
+  };
+
+  // Calculate summary counts
+  const summary = React.useMemo(() => {
+    let availableCount = 0;
+    let doubtfulCount = 0;
+    let injuredCount = 0;
+    let suspendedCount = 0;
+
+    allPlayers.forEach(p => {
+      if (p.availability === 'AVAILABLE') availableCount++;
+      else if (p.availability === 'DOUBTFUL') doubtfulCount++;
+      else if (p.availability === 'INJURED') injuredCount++;
+      else if (p.availability === 'SUSPENDED') suspendedCount++;
+    });
+
+    return {
+      total: allPlayers.length,
+      available: availableCount,
+      doubtful: doubtfulCount,
+      injured: injuredCount,
+      suspended: suspendedCount,
+    };
+  }, [allPlayers]);
+
+  // Open modal for a pitch slot
   const handleSelectSlot = (slot: SlotCoordinate) => {
     if (allPlayers.length === 0) {
       setAlertMessage({
@@ -196,7 +191,7 @@ export const App: React.FC = () => {
     for (const [sId, p] of Object.entries(lineup)) {
       if (p && p.id === player.id) {
         existingSlotId = sId;
-        const matchingSlotObj = currentFormation.slots.find(s => s.id === sId);
+        const matchingSlotObj = currentFormation.slots.find((s: SlotCoordinate) => s.id === sId);
         existingSlotLabel = matchingSlotObj ? matchingSlotObj.label : sId.toUpperCase();
         break;
       }
@@ -300,14 +295,6 @@ export const App: React.FC = () => {
         isRefreshing={isRefreshing}
       />
 
-      {/* NO DATA BANNER ALERT IF TRANSFERMARKT FAILS */}
-      {metadata?.status === 'NO_DATA' && (
-        <div className="no-data-warning-banner">
-          <h3>⚠️ BAĞLANTI HATASI</h3>
-          <p>{metadata.message}</p>
-        </div>
-      )}
-
       {/* Main Layout Grid */}
       <main className="main-content-layout">
         
@@ -322,7 +309,7 @@ export const App: React.FC = () => {
             lineupCount={filledLineupCount}
             onAutoFill={handleAutoFill}
             onClear={handleClearLineup}
-            onExport={() => setShowExportModal(true)}
+
           />
         </section>
 
@@ -357,6 +344,8 @@ export const App: React.FC = () => {
           slot={activeSlot}
           allPlayers={allPlayers}
           lineup={lineup}
+          benchList={bench}
+          isBenchSlot={activeSlot.id.startsWith('bench-')}
           onSelectPlayer={handlePlayerChosenForSlot}
           onClose={() => setActiveSlot(null)}
         />
@@ -373,16 +362,7 @@ export const App: React.FC = () => {
         />
       )}
 
-      {/* Export PNG Modal */}
-      {showExportModal && (
-        <ExportModal
-          formation={currentFormation}
-          lineup={lineup}
-          bench={bench}
-          fixture={fixture}
-          onClose={() => setShowExportModal(false)}
-        />
-      )}
+
     </div>
   );
 };

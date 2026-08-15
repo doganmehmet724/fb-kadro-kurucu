@@ -1,5 +1,5 @@
 import React from 'react';
-import { Users, Zap, Trash2, Download, CheckCircle } from 'lucide-react';
+import { Users, Zap, Trash2, CheckCircle } from 'lucide-react';
 
 interface SquadSummaryBarProps {
   summary: {
@@ -12,7 +12,7 @@ interface SquadSummaryBarProps {
   lineupCount: number;
   onAutoFill: () => void;
   onClear: () => void;
-  onExport: () => void;
+
 }
 
 export const SquadSummaryBar: React.FC<SquadSummaryBarProps> = ({
@@ -20,7 +20,6 @@ export const SquadSummaryBar: React.FC<SquadSummaryBarProps> = ({
   lineupCount,
   onAutoFill,
   onClear,
-  onExport,
 }) => {
   return (
     <div className="squad-summary-bar">
@@ -70,10 +69,6 @@ export const SquadSummaryBar: React.FC<SquadSummaryBarProps> = ({
           <span>Temizle</span>
         </button>
 
-        <button className="btn btn-export" onClick={onExport} title="Kadroyu Görsel (PNG) olarak indir">
-          <Download size={15} />
-          <span>Görsel İndir</span>
-        </button>
       </div>
     </div>
   );

@@ -1,14 +1,21 @@
-import { Player, PositionCategory, PlayerPositionFit, AvailabilityStatus } from '../types';
+import { Player, PositionCategory } from '../types';
+
+export interface PositionFitResult {
+  player: Player;
+  fitRating: number; // 1 to 5 stars
+  fitLabel: string;
+  isPositionCompatible: boolean;
+}
 
 /**
- * Calculates fit rating for a given player when placed into a target slot.
- * Ensures primary position matches rank ABOVE secondary position matches.
+  Evaluates a player's compatibility for a targeted pitch position slot.
+  Returns fit rating (1-5 stars) and label.
  */
-export function calculatePositionFit(player: Player, targetSlot: PositionCategory): PlayerPositionFit {
+export function calculatePositionFit(player: Player, targetSlot: PositionCategory): PositionFitResult {
   const primary = player.primaryPosition;
   const secondaries = player.secondaryPositions || [];
 
-  // 1. Exact primary position match -> 5 Stars (Primary)
+  // 1. Primary Position match -> 5 Stars
   if (primary === targetSlot) {
     return {
       player,
@@ -18,7 +25,7 @@ export function calculatePositionFit(player: Player, targetSlot: PositionCategor
     };
   }
 
-  // 2. Exact secondary position match -> 4 Stars (Secondary)
+  // 2. Secondary Position match -> 4 Stars
   if (secondaries.includes(targetSlot)) {
     return {
       player,
@@ -28,22 +35,23 @@ export function calculatePositionFit(player: Player, targetSlot: PositionCategor
     };
   }
 
-  // 3. Position compatibility categories -> 3 Stars (Yakın Mevki)
+  // 3. Strict position compatibility categories -> 3 Stars (Yakın Mevki)
+  // CB and CM removed from RB/LB so pure CBs/CMs get 1 Star and require toggling "Düşük Uyumlu Oyuncuları Göster"
   const categoryMap: Record<string, PositionCategory[]> = {
     GK: ['GK'],
-    CB: ['CB', 'LB', 'RB', 'DM'],
-    LB: ['LB', 'LWB', 'LM', 'CB'],
-    RB: ['RB', 'RWB', 'RM', 'CB'],
-    DM: ['DM', 'CM', 'CB'],
-    CM: ['CM', 'DM', 'AMC', 'LM', 'RM'],
-    LM: ['LM', 'AML', 'LW', 'LB', 'CM'],
-    RM: ['RM', 'AMR', 'RW', 'RB', 'CM'],
-    AMC: ['AMC', 'CM', 'AML', 'AMR', 'ST'],
-    AML: ['AML', 'LW', 'LM', 'AMC'],
-    AMR: ['AMR', 'RW', 'RM', 'AMC'],
-    LW: ['LW', 'AML', 'LM', 'ST', 'RW'],
-    RW: ['RW', 'AMR', 'RM', 'ST', 'LW'],
-    ST: ['ST', 'CF', 'LW', 'RW', 'AMC'],
+    CB: ['CB'],
+    LB: ['LB', 'LWB', 'LM'],
+    RB: ['RB', 'RWB', 'RM'],
+    DM: ['DM', 'CM'],
+    CM: ['CM', 'DM', 'AMC'],
+    LM: ['LM', 'AML', 'LW'],
+    RM: ['RM', 'AMR', 'RW'],
+    AMC: ['AMC', 'CM', 'ST'],
+    AML: ['AML', 'LW', 'LM'],
+    AMR: ['AMR', 'RW', 'RM'],
+    LW: ['LW', 'AML', 'LM', 'RW'],
+    RW: ['RW', 'AMR', 'RM', 'LW'],
+    ST: ['ST', 'CF'],
   };
 
   const compatibleList = categoryMap[targetSlot] || [];
@@ -52,7 +60,7 @@ export function calculatePositionFit(player: Player, targetSlot: PositionCategor
     return {
       player,
       fitRating: 3,
-      fitLabel: '★★★☆☆ Uyumlu Mevki',
+      fitLabel: '★★★☆☆ Yakın Mevki',
       isPositionCompatible: true,
     };
   }
@@ -69,65 +77,49 @@ export function calculatePositionFit(player: Player, targetSlot: PositionCategor
     };
   }
 
-  // Poor compatibility fallback -> 1 Star
+  // Poor compatibility fallback -> 1 Star (Hidden by default unless "Düşük Uyumlu Oyuncuları Göster" is checked)
   return {
     player,
     fitRating: 1,
-    fitLabel: '★☆☆☆☆ Farklı Mevki',
+    fitLabel: '★☆☆☆☆ Uyumsuz / Farklı Mevki',
     isPositionCompatible: false,
   };
 }
 
 /**
- * Ranks a list of players for a target pitch slot with strict primary position priority
- * and Market Value sorting (Highest market value first among same position rank!).
+  Ranks player list for a slot:
+  1. Position Fit Stars (5 Stars -> 1 Star)
+  2. Availability status (AVAILABLE > DOUBTFUL > INJURED/SUSPENDED)
+  3. Market Value (Highest EUR first)
+  4. Name alphabetical
  */
-export function rankPlayersForSlot(players: Player[], targetSlot: PositionCategory): PlayerPositionFit[] {
-  const mapped = players.map(p => calculatePositionFit(p, targetSlot));
+export function rankPlayersForSlot(players: Player[], targetSlotLabel: string): PositionFitResult[] {
+  const targetPos = targetSlotLabel.toUpperCase() as PositionCategory;
 
-  return mapped.sort((a, b) => {
-    // Priority 1: Exact Primary Position Match (isPrimary: true)
-    const isPrimaryA = a.player.primaryPosition === targetSlot;
-    const isPrimaryB = b.player.primaryPosition === targetSlot;
+  const evaluated = players.map(p => calculatePositionFit(p, targetPos));
 
-    if (isPrimaryA !== isPrimaryB) {
-      return isPrimaryA ? -1 : 1;
-    }
-
-    // Priority 2: Exact Secondary Position Match (isSecondary: true)
-    const isSecA = (a.player.secondaryPositions || []).includes(targetSlot);
-    const isSecB = (b.player.secondaryPositions || []).includes(targetSlot);
-
-    if (isSecA !== isSecB) {
-      return isSecA ? -1 : 1;
-    }
-
-    // Priority 3: Fit Rating Descending (5 -> 1)
+  return evaluated.sort((a, b) => {
+    // Tier 1: Fit Rating (5 Stars > 4 > 3 > 2 > 1)
     if (b.fitRating !== a.fitRating) {
       return b.fitRating - a.fitRating;
     }
 
-    // Priority 4: Playability (Available first, then Doubtful, then Injured/Suspended)
-    const availOrder: Record<AvailabilityStatus, number> = {
-      AVAILABLE: 4,
-      DOUBTFUL: 3,
-      INJURED: 2,
-      SUSPENDED: 1,
-    };
-    const scoreA = availOrder[a.player.availability] || 0;
-    const scoreB = availOrder[b.player.availability] || 0;
-    if (scoreB !== scoreA) {
-      return scoreB - scoreA;
+    // Tier 2: Availability status
+    const statusWeight = { AVAILABLE: 3, DOUBTFUL: 2, INJURED: 1, SUSPENDED: 0 };
+    const weightA = statusWeight[a.player.availability] ?? 0;
+    const weightB = statusWeight[b.player.availability] ?? 0;
+    if (weightB !== weightA) {
+      return weightB - weightA;
     }
 
-    // Priority 5: Market Value descending (Highest Euro Value first!)
+    // Tier 3: Market Value descending (Highest EUR first)
     const valA = a.player.marketValueEur || 0;
     const valB = b.player.marketValueEur || 0;
     if (valB !== valA) {
       return valB - valA;
     }
 
-    // Priority 6: Name alphabetical
+    // Tier 4: Name alphabetical
     return a.player.name.localeCompare(b.player.name, 'tr');
   });
 }

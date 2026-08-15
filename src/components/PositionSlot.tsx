@@ -1,6 +1,6 @@
 import React from 'react';
 import { SlotCoordinate, Player } from '../types';
-import { Plus, UserX } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 
 interface PositionSlotProps {
   slot: SlotCoordinate;
@@ -43,17 +43,21 @@ export const PositionSlot: React.FC<PositionSlotProps> = ({
         {player ? (
           <>
             <div className="player-avatar-wrapper">
-              <img
-                src={player.photo}
-                alt={player.name}
-                className="player-photo"
-                onError={(e) => {
-                  (e.target as HTMLElement).style.display = 'none';
-                }}
-              />
-              <div className="avatar-fallback">{player.name.charAt(0)}</div>
+              <div className="avatar-img-crop">
+                <img
+                  src={player.photo}
+                  alt={player.name}
+                  className="player-photo"
+                  onError={(e) => {
+                    (e.target as HTMLElement).style.display = 'none';
+                  }}
+                />
+                <div className="avatar-fallback">{player.name.charAt(0)}</div>
+              </div>
+
               {getBadgeIcon(player.availability)}
 
+              {/* Prominent Red Remove Button at Top-Right */}
               {onRemovePlayer && (
                 <button
                   className="remove-slot-btn"
@@ -61,9 +65,9 @@ export const PositionSlot: React.FC<PositionSlotProps> = ({
                     e.stopPropagation();
                     onRemovePlayer(e);
                   }}
-                  title="Oyuncuyu çıkar"
+                  title="Oyuncuyu kadrodan çıkar"
                 >
-                  <UserX size={12} />
+                  <X size={15} strokeWidth={3} />
                 </button>
               )}
             </div>
@@ -80,9 +84,9 @@ export const PositionSlot: React.FC<PositionSlotProps> = ({
         ) : (
           <div className="empty-slot-content">
             <div className="slot-circle">
-              <Plus size={18} />
+              <Plus size={28} />
             </div>
-            <span className="empty-pos-label">{slot.label} SEÇ</span>
+            <span className="empty-pos-label">{slot.label}</span>
           </div>
         )}
       </div>

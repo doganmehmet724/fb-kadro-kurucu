@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: fenerbahce-kadro-kurucu
+    env: node
+    region: frankfurt
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm run start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production

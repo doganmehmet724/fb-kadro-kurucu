@@ -1,47 +1,70 @@
 import React, { useState } from 'react';
-import { SlotCoordinate, Player, AvailabilityStatus } from '../types';
+import { Player, SlotCoordinate, AvailabilityStatus } from '../types';
 import { rankPlayersForSlot } from '../config/positionFitEngine';
-import { X, Filter, AlertTriangle, ShieldAlert, CheckCircle2, Clock } from 'lucide-react';
+import { X, Filter, AlertCircle, ArrowUpDown } from 'lucide-react';
 
 interface PlayerSelectModalProps {
   slot: SlotCoordinate;
-  allPlayers: Player[];
-  lineup: Record<string, Player | null>;
+  players?: Player[];
+  allPlayers?: Player[];
+  lineup: Record<string, Player | null>; // Pitch slots occupied
+  benchList?: (Player | null)[]; // Bench slots occupied
+  currentSlotPlayerId?: number; // Player currently in this slot
+  isBenchSlot?: boolean;
   onSelectPlayer: (player: Player) => void;
   onClose: () => void;
 }
 
 export const PlayerSelectModal: React.FC<PlayerSelectModalProps> = ({
   slot,
+  players,
   allPlayers,
   lineup,
+  benchList = [],
+  currentSlotPlayerId,
+  isBenchSlot = false,
   onSelectPlayer,
   onClose,
 }) => {
   const [filterStatus, setFilterStatus] = useState<AvailabilityStatus | 'ALL'>('ALL');
   const [allowDisabledSelection, setAllowDisabledSelection] = useState<boolean>(false);
-  const [showIncompatible, setShowIncompatible] = useState<boolean>(false);
+  const [showIncompatible, setShowIncompatible] = useState<boolean>(true);
+  const [sortByValue, setSortByValue] = useState<boolean>(false);
 
-  // Is this selection for a bench slot?
-  const isBenchSlot = slot.id.startsWith('bench-');
-  const targetCategory = isBenchSlot ? 'CM' : (slot.label as any);
+  const availableSquad = players || allPlayers || [];
 
-  // Get ranked position fit list for target slot
-  const rankedFitList = rankPlayersForSlot(allPlayers, targetCategory);
+  // 1. Get position fit rankings (which already sorts by Primary Position -> Market Value Descending)
+  let rankedFitList = rankPlayersForSlot(availableSquad, slot.label);
 
-  // Check which slot a player currently occupies in the lineup
-  const getOccupiedSlotLabel = (playerId: number): string | null => {
-    for (const [sId, p] of Object.entries(lineup)) {
-      if (p && p.id === playerId) {
-        return sId.toUpperCase();
-      }
+  // 2. If user toggles "Sort By Market Value First"
+  if (sortByValue) {
+    rankedFitList = [...rankedFitList].sort((a, b) => {
+      const valA = a.player.marketValueEur || 0;
+      const valB = b.player.marketValueEur || 0;
+      if (valB !== valA) return valB - valA;
+      return a.player.name.localeCompare(b.player.name, 'tr');
+    });
+  }
+
+  // Set of player IDs already occupied in Starting 11 (excluding current slot)
+  const starting11PlayerIds = new Set<number>();
+  Object.entries(lineup).forEach(([slotId, p]) => {
+    if (p && (!currentSlotPlayerId || p.id !== currentSlotPlayerId || slotId !== slot.id)) {
+      starting11PlayerIds.add(p.id);
     }
-    return null;
-  };
+  });
+
+  // Set of player IDs already occupied in Bench (excluding current slot if editing bench)
+  const benchPlayerIds = new Set<number>();
+  benchList.forEach((p) => {
+    if (p && (!currentSlotPlayerId || p.id !== currentSlotPlayerId)) {
+      benchPlayerIds.add(p.id);
+    }
+  });
 
   // Filter list by selected availability status tab
   const filteredList = rankedFitList.filter(({ player, fitRating }) => {
-    if (fitRating === 1 && !showIncompatible && !isBenchSlot) return false;
+    if (fitRating === 1 && !showIncompatible && !isBenchSlot && !sortByValue) return false;
     if (filterStatus === 'ALL') return true;
     return player.availability === filterStatus;
   });
@@ -57,7 +80,7 @@ export const PlayerSelectModal: React.FC<PlayerSelectModalProps> = ({
             <h2>
               {isBenchSlot 
                 ? 'YEDEKLER KULÜBESİ İÇİN OYUNCU SEÇ' 
-                : `${slot.label} POZİSYONU İÇİN OYUNCU SEÇ`}
+                : `${slot.label} POZİSYONU İÇİN OYUNCU SEÇ (EN DEĞERLİ SIRALI)`}
             </h2>
           </div>
           <button className="close-btn" onClick={onClose} aria-label="Kapat">
@@ -65,7 +88,7 @@ export const PlayerSelectModal: React.FC<PlayerSelectModalProps> = ({
           </button>
         </div>
 
-        {/* Filter Controls Bar */}
+        {/* Filter & Sort Controls Bar */}
         <div className="modal-filters-bar">
           <div className="filter-tabs">
             <button
@@ -98,6 +121,15 @@ export const PlayerSelectModal: React.FC<PlayerSelectModalProps> = ({
             >
               ⛔ Cezalı
             </button>
+            
+            {/* Sort Toggle Button */}
+            <button
+              className={`filter-tab sort-tab ${sortByValue ? 'active' : ''}`}
+              onClick={() => setSortByValue(!sortByValue)}
+              title="Piyasa değerine göre sıralamayı aç/kapat"
+            >
+              <ArrowUpDown size={14} /> {sortByValue ? '💎 En Değerliler Önce' : '🎯 Mevki + Piyasa Değeri'}
+            </button>
           </div>
 
           <div className="filter-toggles">
@@ -123,33 +155,38 @@ export const PlayerSelectModal: React.FC<PlayerSelectModalProps> = ({
           </div>
         </div>
 
-        {/* Player Selection Cards List */}
+        {/* Player Scrollable List */}
         <div className="player-list-scroll">
           {filteredList.length === 0 ? (
             <div className="empty-filter-state">
-              <ShieldAlert size={36} />
-              <p>Bu filtre kriterine uygun oyuncu bulunamadı.</p>
+              <AlertCircle size={32} />
+              <p>Bu filtreye uygun oyuncu bulunamadı.</p>
             </div>
           ) : (
             filteredList.map(({ player, fitRating, fitLabel }) => {
-              const currentSlot = getOccupiedSlotLabel(player.id);
+              const isInStarting11 = starting11PlayerIds.has(player.id);
+              const isInBench = benchPlayerIds.has(player.id);
+              const isSelectedInCurrentSlot = player.id === currentSlotPlayerId;
+
+              // Starting 11 players cannot be added to bench
+              const isBlockedForBench = isBenchSlot && isInStarting11 && !isSelectedInCurrentSlot;
+              // Starting 11 occupied player cannot be duplicated in another starting 11 slot
+              const isBlockedForPitch = !isBenchSlot && isInStarting11 && !isSelectedInCurrentSlot;
+
               const isDisabledStatus = player.availability === 'INJURED' || player.availability === 'SUSPENDED';
-              
-              // Starting 11 players cannot be chosen for bench
-              const isBlockedForBench = isBenchSlot && !!currentSlot;
               const isBlockedStatus = isDisabledStatus && !allowDisabledSelection;
-              const isBlocked = isBlockedStatus || isBlockedForBench;
+              const isBlocked = isBlockedStatus || isBlockedForBench || isBlockedForPitch;
 
               return (
                 <div
                   key={player.id}
-                  className={`player-select-card ${isBlocked ? 'blocked' : ''} ${currentSlot ? 'in-lineup' : ''}`}
+                  className={`player-select-card ${isBlocked ? 'blocked' : ''} ${isSelectedInCurrentSlot ? 'in-lineup' : ''}`}
                   onClick={() => {
                     if (isBlocked) return;
                     onSelectPlayer(player);
                   }}
                 >
-                  {/* Left: Prominent Round Avatar (64px) & Player Metadata */}
+                  {/* Left: Prominent Round Avatar (100px) & Player Metadata */}
                   <div className="player-card-left">
                     <div className="photo-frame prominent-avatar">
                       <img
@@ -166,6 +203,11 @@ export const PlayerSelectModal: React.FC<PlayerSelectModalProps> = ({
                       <div className="player-name-row">
                         <h3>{player.name}</h3>
                         {player.number && <span className="jersey-num">#{player.number}</span>}
+                        {player.marketValue && (
+                          <span className="market-value-badge" title="Transfermarkt Piyasa Değeri">
+                            💎 {player.marketValue}
+                          </span>
+                        )}
                       </div>
 
                       {/* Position Badges Row */}
@@ -178,72 +220,48 @@ export const PlayerSelectModal: React.FC<PlayerSelectModalProps> = ({
 
                       {/* Position Fit Rating Stars */}
                       {!isBenchSlot && (
-                        <div className="fit-rating-row" title={fitLabel}>
-                          <span className="stars">
-                            {'★'.repeat(fitRating)}{'☆'.repeat(5 - fitRating)}
-                          </span>
+                        <div className="fit-rating-row">
+                          <span className="stars">{'★'.repeat(fitRating)}{'☆'.repeat(5 - fitRating)}</span>
                           <span className="fit-text">{fitLabel}</span>
                         </div>
                       )}
                     </div>
                   </div>
 
-                  {/* Right: Availability Badge & Action Button */}
+                  {/* Right: Availability Status Badge & Select Action Button */}
                   <div className="player-card-right">
-                    {/* Status Badge */}
                     {player.availability === 'AVAILABLE' && (
-                      <span className="status-pill status-available">
-                        <CheckCircle2 size={13} /> 🟢 OYNAYABİLİR
-                      </span>
+                      <span className="status-pill status-available">🟢 Oynayabilir</span>
                     )}
-
                     {player.availability === 'DOUBTFUL' && (
-                      <span className="status-pill status-doubtful">
-                        <AlertTriangle size={13} /> 🟡 ŞÜPHELİ
-                      </span>
+                      <span className="status-pill status-doubtful">🟡 Şüpheli</span>
                     )}
-
                     {player.availability === 'INJURED' && (
-                      <span className="status-pill status-injured">
-                        <ShieldAlert size={13} /> 🔴 SAKAT
-                      </span>
-                    )}
-
-                    {player.availability === 'SUSPENDED' && (
-                      <span className="status-pill status-suspended">
-                        <ShieldAlert size={13} /> ⛔ CEZALI
-                      </span>
-                    )}
-
-                    {/* Injury / Suspension Detail Note */}
-                    {player.injuryDetail && (
                       <div className="injury-detail-box">
-                        <p className="reason"><strong>Neden:</strong> {player.injuryDetail.reason}</p>
-                        <p className="source-time">
-                          <Clock size={10} /> {player.injuryDetail.source} ({player.injuryDetail.lastUpdated})
-                        </p>
+                        <span className="status-pill status-injured">🔴 Sakat</span>
+                        <div className="reason-text">{player.injuryDetail?.reason || 'Sakatlık'}</div>
+                      </div>
+                    )}
+                    {player.availability === 'SUSPENDED' && (
+                      <div className="injury-detail-box">
+                        <span className="status-pill status-suspended">⛔ Cezalı</span>
+                        <div className="reason-text">{player.injuryDetail?.reason || 'Cezalı'}</div>
                       </div>
                     )}
 
-                    {/* Starting 11 Indicator */}
-                    {currentSlot && (
-                      <span className="in-squad-badge">
-                        İlk 11'de ({currentSlot})
-                      </span>
+                    {isInStarting11 && !isSelectedInCurrentSlot && (
+                      <span className="in-squad-badge">İlk 11'de Seçili</span>
                     )}
 
-                    {/* Action Button */}
+                    {isInBench && !isBenchSlot && (
+                      <span className="in-squad-badge">Yedeklerde Seçili</span>
+                    )}
+
                     <button
                       className={`select-btn ${isBlocked ? 'disabled' : ''}`}
                       disabled={isBlocked}
                     >
-                      {isBlockedForBench
-                        ? 'İlk 11\'de Seçili'
-                        : isBlockedStatus
-                        ? 'Sakat/Cezalı'
-                        : currentSlot
-                        ? 'Yerini Değiştir'
-                        : 'Kadroyu Seç'}
+                      {isSelectedInCurrentSlot ? 'SEÇİLİ' : isBlocked ? 'SEÇİLEMEZ' : 'SEÇ'}
                     </button>
                   </div>
                 </div>

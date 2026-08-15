@@ -28,6 +28,8 @@ export interface Player {
   injuryDetail?: InjuryDetail;
   matchSpecificUnavailable?: boolean;
   matchUnavailableReason?: string;
+  marketValue?: string;
+  marketValueEur?: number;
 }
 
 export interface PlayerPositionFit {

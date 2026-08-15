@@ -68,12 +68,13 @@ export const PositionSlot: React.FC<PositionSlotProps> = ({
               )}
             </div>
 
+            {/* Vertically Stacked: Name on Top, Position Badge Below */}
             <div className="slot-player-info">
-              <span className="slot-pos-badge">{slot.label}</span>
               <span className="player-surname">
                 {player.number ? `#${player.number} ` : ''}
                 {player.name.split(' ').pop()}
               </span>
+              <span className="slot-pos-badge">{slot.label}</span>
             </div>
           </>
         ) : (

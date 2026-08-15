@@ -79,7 +79,8 @@ export function calculatePositionFit(player: Player, targetSlot: PositionCategor
 }
 
 /**
- * Ranks a list of players for a target pitch slot with strict primary position priority.
+ * Ranks a list of players for a target pitch slot with strict primary position priority
+ * and Market Value sorting (Highest market value first among same position rank!).
  */
 export function rankPlayersForSlot(players: Player[], targetSlot: PositionCategory): PlayerPositionFit[] {
   const mapped = players.map(p => calculatePositionFit(p, targetSlot));
@@ -119,7 +120,14 @@ export function rankPlayersForSlot(players: Player[], targetSlot: PositionCatego
       return scoreB - scoreA;
     }
 
-    // Priority 5: Name alphabetical
+    // Priority 5: Market Value descending (Highest Euro Value first!)
+    const valA = a.player.marketValueEur || 0;
+    const valB = b.player.marketValueEur || 0;
+    if (valB !== valA) {
+      return valB - valA;
+    }
+
+    // Priority 6: Name alphabetical
     return a.player.name.localeCompare(b.player.name, 'tr');
   });
 }

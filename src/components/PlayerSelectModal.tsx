@@ -11,6 +11,8 @@ interface PlayerSelectModalProps {
   benchList?: (Player | null)[]; // Bench slots occupied
   currentSlotPlayerId?: number; // Player currently in this slot
   isBenchSlot?: boolean;
+  isMatchSquadActive?: boolean;
+  matchSquadIds?: number[];
   onSelectPlayer: (player: Player) => void;
   onClose: () => void;
 }
@@ -23,6 +25,8 @@ export const PlayerSelectModal: React.FC<PlayerSelectModalProps> = ({
   benchList = [],
   currentSlotPlayerId,
   isBenchSlot = false,
+  isMatchSquadActive = false,
+  matchSquadIds = [],
   onSelectPlayer,
   onClose,
 }) => {
@@ -92,6 +96,11 @@ export const PlayerSelectModal: React.FC<PlayerSelectModalProps> = ({
     const isBlockedStatus = isDisabledStatus && !allowDisabledSelection;
 
     const isBlocked = isBlockedStatus || isBlockedForBench || isBlockedForPitch || isBlockedDuplicateBench;
+
+    // 0. If Match Squad Mode is active, hide players not in the squad!
+    if (isMatchSquadActive && !matchSquadIds.includes(player.id)) {
+      return false;
+    }
 
     // 1. When "Sadece Seçilebilirleri Göster" (hideSelected) is checked (DEFAULT ACTIVE):
     //    HIDE any player who is blocked/unselectable OR already selected in starting 11/bench!

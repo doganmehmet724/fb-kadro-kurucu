@@ -1,5 +1,5 @@
 import React from 'react';
-import { Users, Zap, Trash2, CheckCircle } from 'lucide-react';
+import { Users, Zap, Trash2, CheckCircle, ClipboardList } from 'lucide-react';
 
 interface SquadSummaryBarProps {
   summary: {
@@ -10,16 +10,21 @@ interface SquadSummaryBarProps {
     suspended: number;
   };
   lineupCount: number;
+  isMatchSquadActive: boolean;
+  matchSquadCount: number;
   onAutoFill: () => void;
   onClear: () => void;
-
+  onOpenMatchSquad: () => void;
 }
 
 export const SquadSummaryBar: React.FC<SquadSummaryBarProps> = ({
   summary,
   lineupCount,
+  isMatchSquadActive,
+  matchSquadCount,
   onAutoFill,
   onClear,
+  onOpenMatchSquad,
 }) => {
   return (
     <div className="squad-summary-bar">
@@ -59,6 +64,15 @@ export const SquadSummaryBar: React.FC<SquadSummaryBarProps> = ({
       </div>
 
       <div className="quick-actions">
+        <button 
+          className={`btn btn-match-squad ${isMatchSquadActive ? 'active' : ''}`} 
+          onClick={onOpenMatchSquad} 
+          title="Maç kafilesini belirle"
+        >
+          <ClipboardList size={15} />
+          <span>{isMatchSquadActive ? `Kamp Kadrosu (${matchSquadCount})` : 'Kamp Kadrosu'}</span>
+        </button>
+
         <button className="btn btn-autofill" onClick={onAutoFill} title="En uygun oyuncularla ilk 11'i doldur">
           <Zap size={15} />
           <span>Otomatik 11 Kur</span>
@@ -68,7 +82,6 @@ export const SquadSummaryBar: React.FC<SquadSummaryBarProps> = ({
           <Trash2 size={15} />
           <span>Temizle</span>
         </button>
-
       </div>
     </div>
   );

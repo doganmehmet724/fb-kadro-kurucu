@@ -9,6 +9,7 @@ import { TacticalPitch } from './components/TacticalPitch';
 import { SubstitutesBench } from './components/SubstitutesBench';
 import { PlayerSelectModal } from './components/PlayerSelectModal';
 import { DuplicateSwapModal } from './components/DuplicateSwapModal';
+import { MatchSquadModal } from './components/MatchSquadModal';
 
 import axios from 'axios';
 
@@ -19,6 +20,11 @@ export const App: React.FC = () => {
   const [bench, setBench] = useState<Player[]>([]);
   const [fixture, setFixture] = useState<Fixture | null>(null);
   const [metadata, setMetadata] = useState<CacheMetadata | null>(null);
+
+  // Match Squad Feature
+  const [matchSquadIds, setMatchSquadIds] = useState<number[]>([]);
+  const [isMatchSquadActive, setIsMatchSquadActive] = useState<boolean>(false);
+  const [showMatchSquadModal, setShowMatchSquadModal] = useState<boolean>(false);
 
   const [activeSlot, setActiveSlot] = useState<SlotCoordinate | null>(null);
   const [swapConflict, setSwapConflict] = useState<{
@@ -307,9 +313,11 @@ export const App: React.FC = () => {
           <SquadSummaryBar
             summary={summary}
             lineupCount={filledLineupCount}
+            isMatchSquadActive={isMatchSquadActive}
+            matchSquadCount={matchSquadIds.length}
             onAutoFill={handleAutoFill}
             onClear={handleClearLineup}
-
+            onOpenMatchSquad={() => setShowMatchSquadModal(true)}
           />
         </section>
 
@@ -346,6 +354,8 @@ export const App: React.FC = () => {
           lineup={lineup}
           benchList={bench}
           isBenchSlot={activeSlot.id.startsWith('bench-')}
+          isMatchSquadActive={isMatchSquadActive}
+          matchSquadIds={matchSquadIds}
           onSelectPlayer={handlePlayerChosenForSlot}
           onClose={() => setActiveSlot(null)}
         />
@@ -362,6 +372,26 @@ export const App: React.FC = () => {
         />
       )}
 
+
+      {/* Match Squad Modal */}
+      {showMatchSquadModal && (
+        <MatchSquadModal
+          allPlayers={allPlayers}
+          initialMatchSquadIds={matchSquadIds}
+          onSave={(ids) => {
+            setMatchSquadIds(ids);
+            setIsMatchSquadActive(true);
+            setShowMatchSquadModal(false);
+            setAlertMessage({ type: 'success', text: `Kamp kadrosu başarıyla kaydedildi (${ids.length} Oyuncu)` });
+          }}
+          onClose={() => setShowMatchSquadModal(false)}
+          onDisable={() => {
+            setIsMatchSquadActive(false);
+            setShowMatchSquadModal(false);
+            setAlertMessage({ type: 'info', text: 'Kamp kadrosu filtresi kapatıldı. Tüm takım seçilebilir.' });
+          }}
+        />
+      )}
 
     </div>
   );

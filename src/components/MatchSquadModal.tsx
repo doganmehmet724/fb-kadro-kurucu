@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Player } from '../types';
 import { X, CheckSquare, Square, AlertCircle, Save } from 'lucide-react';
 

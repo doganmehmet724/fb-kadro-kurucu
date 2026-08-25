@@ -19,11 +19,25 @@ export const MatchSquadModal: React.FC<MatchSquadModalProps> = ({
 }) => {
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set(initialMatchSquadIds));
 
-  // Sort players: AVAILABLE first, then others, alphabetically
+  // Define position weights for sorting (GK -> DEF -> MID -> ATT)
+  const getPositionWeight = (pos: string) => {
+    if (pos === 'GK') return 1;
+    if (['CB', 'LB', 'RB', 'LWB', 'RWB'].includes(pos)) return 2;
+    if (['DM', 'CM', 'LM', 'RM', 'AMC', 'AML', 'AMR'].includes(pos)) return 3;
+    if (['LW', 'RW', 'CF', 'ST'].includes(pos)) return 4;
+    return 5;
+  };
+
+  // Sort players: AVAILABLE first, then by Position (GK to ST), then alphabetically
   const sortedPlayers = [...allPlayers].sort((a, b) => {
     const aAvail = a.availability === 'AVAILABLE' ? 0 : 1;
     const bAvail = b.availability === 'AVAILABLE' ? 0 : 1;
     if (aAvail !== bAvail) return aAvail - bAvail;
+
+    const posWeightA = getPositionWeight(a.primaryPosition);
+    const posWeightB = getPositionWeight(b.primaryPosition);
+    if (posWeightA !== posWeightB) return posWeightA - posWeightB;
+
     return a.name.localeCompare(b.name, 'tr');
   });
 

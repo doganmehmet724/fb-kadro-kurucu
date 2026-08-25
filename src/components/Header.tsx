@@ -84,7 +84,7 @@ export const Header: React.FC<HeaderProps> = ({
 
       {/* Next Match Fixture Banner */}
       {fixture && (
-        <div className="header-fixture-bar">
+        <div className="fixture-banner">
           <div className="fixture-label">
             <Trophy size={14} />
             <span>SIRADAKİ MAÇ:</span>

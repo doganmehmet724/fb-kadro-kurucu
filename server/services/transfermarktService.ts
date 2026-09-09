@@ -59,56 +59,110 @@ class TransfermarktService {
 
       const verifiedFixtures = [
         {
-          id: 'kasimpasa',
-          homeTeam: 'Kasımpaşa',
-          awayTeam: 'Fenerbahçe',
+          id: 'roma',
+          homeTeam: 'Fenerbahçe',
+          awayTeam: 'Roma',
           opponent: {
-            id: 10484,
-            name: 'Kasımpaşa',
-            logo: 'https://img.a.transfermarkt.technology/wappen/profil/10484.png?lm=4711'
+            id: 12,
+            name: 'AS Roma',
+            logo: 'https://img.a.transfermarkt.technology/wappen/profil/12.png?lm=4711'
           },
-          opponentLogo: 'https://img.a.transfermarkt.technology/wappen/profil/10484.png?lm=4711',
-          dateIso: new Date(2026, 8, 13, 17, 0).toISOString(), // Sept is 8
-          formattedDate: '13 Eylül 2026 Pazar 17:00',
-          competition: 'Trendyol Süper Lig',
-          homeOrAway: 'AWAY' as const,
-          venue: 'Recep Tayyip Erdoğan Stadyumu',
+          opponentLogo: 'https://img.a.transfermarkt.technology/wappen/profil/12.png?lm=4711',
+          dateIso: new Date(2026, 8, 10, 19, 45).toISOString(),
+          formattedDate: '10 Eylül 2026 Perşembe 19:45',
+          competition: 'UEFA Avrupa Ligi',
+          homeOrAway: 'HOME' as const,
+          venue: 'Ülker Stadyumu',
           source: 'mackolik-verified',
           sourceUrl: 'https://www.mackolik.com'
         },
         {
-          id: 'gs-derbi',
+          id: 'gaziantep',
+          homeTeam: 'Gaziantep FK',
+          awayTeam: 'Fenerbahçe',
+          opponent: {
+            id: 2832,
+            name: 'Gaziantep FK',
+            logo: 'https://img.a.transfermarkt.technology/wappen/profil/2832.png?lm=4711'
+          },
+          opponentLogo: 'https://img.a.transfermarkt.technology/wappen/profil/2832.png?lm=4711',
+          dateIso: new Date(2026, 8, 14, 20, 0).toISOString(),
+          formattedDate: '14 Eylül 2026 Pazartesi 20:00',
+          competition: 'Trendyol Süper Lig',
+          homeOrAway: 'AWAY' as const,
+          venue: 'Kalyon Stadyumu',
+          source: 'mackolik-verified',
+          sourceUrl: 'https://www.mackolik.com'
+        },
+        {
+          id: 'eyup',
           homeTeam: 'Fenerbahçe',
-          awayTeam: 'Galatasaray',
+          awayTeam: 'Eyüpspor',
+          opponent: {
+            id: 3418,
+            name: 'Eyüpspor',
+            logo: 'https://img.a.transfermarkt.technology/wappen/profil/3418.png?lm=4711'
+          },
+          opponentLogo: 'https://img.a.transfermarkt.technology/wappen/profil/3418.png?lm=4711',
+          dateIso: new Date(2026, 8, 20, 17, 0).toISOString(),
+          formattedDate: '20 Eylül 2026 Pazar 17:00',
+          competition: 'Trendyol Süper Lig',
+          homeOrAway: 'HOME' as const,
+          venue: 'Ülker Stadyumu',
+          source: 'mackolik-verified',
+          sourceUrl: 'https://www.mackolik.com'
+        },
+        {
+          id: 'rize',
+          homeTeam: 'Rizespor',
+          awayTeam: 'Fenerbahçe',
+          opponent: {
+            id: 126,
+            name: 'Çaykur Rizespor',
+            logo: 'https://img.a.transfermarkt.technology/wappen/profil/126.png?lm=4711'
+          },
+          opponentLogo: 'https://img.a.transfermarkt.technology/wappen/profil/126.png?lm=4711',
+          dateIso: new Date(2026, 9, 11, 19, 0).toISOString(),
+          formattedDate: '11 Ekim 2026 Pazar 19:00',
+          competition: 'Trendyol Süper Lig',
+          homeOrAway: 'AWAY' as const,
+          venue: 'Çaykur Didi Stadyumu',
+          source: 'mackolik-verified',
+          sourceUrl: 'https://www.mackolik.com'
+        },
+        {
+          id: 'aston',
+          homeTeam: 'Aston Villa',
+          awayTeam: 'Fenerbahçe',
+          opponent: {
+            id: 405,
+            name: 'Aston Villa',
+            logo: 'https://img.a.transfermarkt.technology/wappen/profil/405.png?lm=4711'
+          },
+          opponentLogo: 'https://img.a.transfermarkt.technology/wappen/profil/405.png?lm=4711',
+          dateIso: new Date(2026, 9, 14, 22, 0).toISOString(),
+          formattedDate: '14 Ekim 2026 Çarşamba 22:00',
+          competition: 'UEFA Avrupa Ligi',
+          homeOrAway: 'AWAY' as const,
+          venue: 'Villa Park',
+          source: 'mackolik-verified',
+          sourceUrl: 'https://www.mackolik.com'
+        },
+        {
+          id: 'galatasaray',
+          homeTeam: 'Galatasaray',
+          awayTeam: 'Fenerbahçe',
           opponent: {
             id: 141,
             name: 'Galatasaray',
             logo: 'https://img.a.transfermarkt.technology/wappen/profil/141.png?lm=4711'
           },
           opponentLogo: 'https://img.a.transfermarkt.technology/wappen/profil/141.png?lm=4711',
-          dateIso: new Date(2026, 8, 20, 20, 0).toISOString(),
-          formattedDate: '20 Eylül 2026 Pazar 20:00',
+          dateIso: new Date(2026, 9, 25, 20, 0).toISOString(),
+          formattedDate: '25 Ekim 2026 Pazar 20:00',
           competition: 'Trendyol Süper Lig',
-          homeOrAway: 'HOME' as const,
-          venue: 'Ülker Stadyumu',
-          source: 'mackolik-verified',
-          sourceUrl: 'https://www.mackolik.com'
-        },
-        {
-          id: 'usg',
-          homeTeam: 'Fenerbahçe',
-          awayTeam: 'Union SG',
-          opponent: {
-            id: 3948,
-            name: 'Union SG',
-            logo: 'https://img.a.transfermarkt.technology/wappen/profil/3948.png?lm=4711'
-          },
-          opponentLogo: 'https://img.a.transfermarkt.technology/wappen/profil/3948.png?lm=4711',
-          dateIso: new Date(2026, 8, 26, 19, 45).toISOString(),
-          formattedDate: '26 Eylül 2026 Perşembe 19:45',
-          competition: 'UEFA Avrupa Ligi',
-          homeOrAway: 'HOME' as const,
-          venue: 'Ülker Stadyumu',
+          homeOrAway: 'AWAY' as const,
+          venue: 'RAMS Park',
           source: 'mackolik-verified',
           sourceUrl: 'https://www.mackolik.com'
         }

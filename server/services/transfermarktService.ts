@@ -59,94 +59,58 @@ class TransfermarktService {
 
       const verifiedFixtures = [
         {
-          id: '820',
-          homeTeam: 'Gençlerbirliği',
+          id: 'kasimpasa',
+          homeTeam: 'Kasımpaşa',
           awayTeam: 'Fenerbahçe',
           opponent: {
-            id: 820,
-            name: 'Gençlerbirliği',
-            logo: 'https://img.a.transfermarkt.technology/wappen/profil/820.png?lm=4711'
+            id: 10484,
+            name: 'Kasımpaşa',
+            logo: 'https://img.a.transfermarkt.technology/wappen/profil/10484.png?lm=4711'
           },
-          opponentLogo: 'https://img.a.transfermarkt.technology/wappen/profil/820.png?lm=4711',
-          dateIso: new Date(2026, 7, 15, 21, 30).toISOString(),
-          formattedDate: '15 Ağustos 2026 Cuma 21:30',
+          opponentLogo: 'https://img.a.transfermarkt.technology/wappen/profil/10484.png?lm=4711',
+          dateIso: new Date(2026, 8, 13, 17, 0).toISOString(), // Sept is 8
+          formattedDate: '13 Eylül 2026 Pazar 17:00',
           competition: 'Trendyol Süper Lig',
           homeOrAway: 'AWAY' as const,
-          venue: 'Eryaman Stadyumu',
+          venue: 'Recep Tayyip Erdoğan Stadyumu',
           source: 'mackolik-verified',
-          sourceUrl: 'https://www.mackolik.com/takim/fenerbahçe/maçlar/8lroq0cbhdxj8124qtxwrhvmm'
+          sourceUrl: 'https://www.mackolik.com'
         },
         {
-          id: 'ucl-lyon-1',
+          id: 'gs-derbi',
           homeTeam: 'Fenerbahçe',
-          awayTeam: 'Lyon',
+          awayTeam: 'Galatasaray',
           opponent: {
-            id: 1041,
-            name: 'Olympique Lyon',
-            logo: 'https://img.a.transfermarkt.technology/wappen/profil/1041.png?lm=4711'
+            id: 141,
+            name: 'Galatasaray',
+            logo: 'https://img.a.transfermarkt.technology/wappen/profil/141.png?lm=4711'
           },
-          opponentLogo: 'https://img.a.transfermarkt.technology/wappen/profil/1041.png?lm=4711',
-          dateIso: new Date(2026, 7, 18, 22, 0).toISOString(),
-          formattedDate: '18 Ağustos 2026 Salı 22:00',
-          competition: 'UEFA Şampiyonlar Ligi · Play-off · Maç 1/2',
-          homeOrAway: 'HOME' as const,
-          venue: 'Ülker Stadyumu',
-          source: 'mackolik-verified',
-          sourceUrl: 'https://www.mackolik.com/mac/fenerbahçe-vs-lyon/a0l58ek8dh8m7ocxcv3x9tjpw'
-        },
-        {
-          id: 'konya',
-          homeTeam: 'Fenerbahçe',
-          awayTeam: 'Konyaspor',
-          opponent: {
-            id: 2381,
-            name: 'Konyaspor',
-            logo: 'https://img.a.transfermarkt.technology/wappen/profil/2381.png?lm=4711'
-          },
-          opponentLogo: 'https://img.a.transfermarkt.technology/wappen/profil/2381.png?lm=4711',
-          dateIso: new Date(2026, 7, 22, 21, 30).toISOString(),
-          formattedDate: '22 Ağustos 2026 Cumartesi 21:30',
+          opponentLogo: 'https://img.a.transfermarkt.technology/wappen/profil/141.png?lm=4711',
+          dateIso: new Date(2026, 8, 20, 20, 0).toISOString(),
+          formattedDate: '20 Eylül 2026 Pazar 20:00',
           competition: 'Trendyol Süper Lig',
           homeOrAway: 'HOME' as const,
           venue: 'Ülker Stadyumu',
           source: 'mackolik-verified',
-          sourceUrl: 'https://www.mackolik.com/mac/fenerbahçe-vs-konyaspor/c8ba0e24rm37o4iokkw42ntas'
+          sourceUrl: 'https://www.mackolik.com'
         },
         {
-          id: 'ucl-lyon-2',
-          homeTeam: 'Lyon',
-          awayTeam: 'Fenerbahçe',
+          id: 'usg',
+          homeTeam: 'Fenerbahçe',
+          awayTeam: 'Union SG',
           opponent: {
-            id: 1041,
-            name: 'Olympique Lyon',
-            logo: 'https://img.a.transfermarkt.technology/wappen/profil/1041.png?lm=4711'
+            id: 3948,
+            name: 'Union SG',
+            logo: 'https://img.a.transfermarkt.technology/wappen/profil/3948.png?lm=4711'
           },
-          opponentLogo: 'https://img.a.transfermarkt.technology/wappen/profil/1041.png?lm=4711',
-          dateIso: new Date(2026, 7, 26, 22, 0).toISOString(),
-          formattedDate: '26 Ağustos 2026 Çarşamba 22:00',
-          competition: 'UEFA Şampiyonlar Ligi · Play-off · Maç 2/2',
-          homeOrAway: 'AWAY' as const,
-          venue: 'Groupama Stadium',
+          opponentLogo: 'https://img.a.transfermarkt.technology/wappen/profil/3948.png?lm=4711',
+          dateIso: new Date(2026, 8, 26, 19, 45).toISOString(),
+          formattedDate: '26 Eylül 2026 Perşembe 19:45',
+          competition: 'UEFA Avrupa Ligi',
+          homeOrAway: 'HOME' as const,
+          venue: 'Ülker Stadyumu',
           source: 'mackolik-verified',
-          sourceUrl: 'https://www.mackolik.com/mac/lyon-vs-fenerbahçe/6zwixw3w0wq9qg9e7rcod10k4'
-        },
-        {
-          id: 'samsun',
-          homeTeam: 'Samsunspor',
-          awayTeam: 'Fenerbahçe',
-          opponent: {
-            id: 152,
-            name: 'Samsunspor',
-            logo: 'https://img.a.transfermarkt.technology/wappen/profil/152.png?lm=4711'
-          },
-          opponentLogo: 'https://img.a.transfermarkt.technology/wappen/profil/152.png?lm=4711',
-          dateIso: new Date(2026, 7, 30, 21, 30).toISOString(),
-          formattedDate: '30 Ağustos 2026 Pazar 21:30',
-          competition: 'Trendyol Süper Lig',
-          homeOrAway: 'AWAY' as const,
-          venue: 'Samsun 19 Mayıs Stadyumu',
-          source: 'mackolik-verified',
-          sourceUrl: 'https://www.mackolik.com/mac/samsunspor-vs-fenerbahçe/cbrbnlsmzmh4z9h8duzj18tuc'
+          sourceUrl: 'https://www.mackolik.com'
         }
       ];
       // ALWAYS use Mackolik-verified fixtures because Transfermarkt parser
